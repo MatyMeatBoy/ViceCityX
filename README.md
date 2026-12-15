@@ -1,3 +1,9 @@
+# ViceCityX
+
+ViceCityX is the R36S ARM64 handheld branch of reVC. See the
+[R36S build and validation notes](tools/r36s/README.md) for the Vulkan
+renderer, the PlayStation 2 controller profile, and the 30/60 FPS tests.
+
 <img src="https://github.com/mrxenginner/reVC/blob/miami/res/images/logo_1024.png?raw=true" alt="reVC logo" width="200">
 
 ## Intro

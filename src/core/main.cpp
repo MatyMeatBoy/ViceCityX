@@ -562,7 +562,9 @@ CSprite2d*
 LoadSplash(const char *name)
 {
 	RwTexDictionary *txd;
+#ifndef VICECITYX_R36S
 	char filename[140];
+#endif
 	RwTexture *tex = nil;
 
 	if(name == nil)
@@ -576,19 +578,39 @@ LoadSplash(const char *name)
 	// if texture is found, splash was already set up below
 
 	if(tex == nil){
+#ifdef VICECITYX_R36S
+		char path[FILEMGR_PATH_SIZE];
+		const int length = snprintf(path, sizeof(path), "%stxd/%s.txd", CFileMgr::GetRootDirName(), name);
+		if(length < 0 || size_t(length) >= sizeof(path))
+			return &splash;
+		_rwD3D8TexDictionaryEnableRasterFormatConversion(true);
+		RwStream *stream = RwStreamOpen(rwSTREAMFILENAME, rwSTREAMREAD, path);
+		if(stream == nil)
+			return &splash;
+#else
 		CFileMgr::SetDir("TXD\\");
 		sprintf(filename, "%s.txd", name);
+#endif
 		if(splash.m_pTexture)
 			splash.Delete();
 		if(txd)
 			CTxdStore::RemoveTxd(splashTxdId);
+#ifdef VICECITYX_R36S
+		const bool loaded = CTxdStore::LoadTxd(splashTxdId, stream);
+		RwStreamClose(stream, nil);
+		if(!loaded)
+			return &splash;
+#else
 		CTxdStore::LoadTxd(splashTxdId, filename);
+#endif
 		CTxdStore::AddRef(splashTxdId);
 		CTxdStore::PushCurrentTxd();
 		CTxdStore::SetCurrentTxd(splashTxdId);
 		splash.SetTexture(name);
 		CTxdStore::PopCurrentTxd();
+#ifndef VICECITYX_R36S
 		CFileMgr::SetDir("");
+#endif
 	}
 
 	return &splash;

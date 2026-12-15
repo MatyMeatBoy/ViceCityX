@@ -1,5 +1,8 @@
 #define WITHD3D
 #include "common.h"
+#ifdef RE3_NATIVE_VULKAN
+#include "NativeDevice.h"
+#endif
 
 #ifdef EXTENDED_COLOURFILTER
 
@@ -152,6 +155,10 @@ CPostFX::Open(RwCamera *cam)
 	contrast_PS = rw::d3d::createPixelShader(contrastPS_cso);
 #endif
 #ifdef RW_OPENGL
+#ifdef RE3_NATIVE_VULKAN
+	if (re3::vulkan::NativeDeviceActive())
+		return;
+#endif
 	using namespace rw::gl3;
 
 	{
@@ -276,6 +283,14 @@ CPostFX::RenderOverlayShader(RwCamera *cam, int32 r, int32 g, int32 b, int32 a)
 		add[0] = r/1536.f - 0.05f;
 		add[1] = g/1536.f - 0.05f;
 		add[2] = b/1536.f - 0.05f;
+#ifdef RE3_NATIVE_VULKAN
+		if (re3::vulkan::NativeDeviceActive()) {
+			re3::vulkan::SetNativeColorEffect(re3::vulkan::NativeColorEffect::MobileContrast, add, mult);
+			RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, Vertex, 4, Index, 6);
+			re3::vulkan::SetNativeColorEffect(re3::vulkan::NativeColorEffect::None);
+			return;
+		}
+#endif
 #ifdef RW_D3D9
 		rw::d3d::d3ddevice->SetPixelShaderConstantF(10, mult, 1);
 		rw::d3d::d3ddevice->SetPixelShaderConstantF(11, add, 1);
@@ -295,6 +310,14 @@ CPostFX::RenderOverlayShader(RwCamera *cam, int32 r, int32 g, int32 b, int32 a)
 		blurcolors[1] = g*f/255.0f;
 		blurcolors[2] = b*f/255.0f;
 		blurcolors[3] = 30/255.0f;
+#ifdef RE3_NATIVE_VULKAN
+		if (re3::vulkan::NativeDeviceActive()) {
+			re3::vulkan::SetNativeColorEffect(re3::vulkan::NativeColorEffect::OriginalFilter, blurcolors);
+			RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, Vertex, 4, Index, 6);
+			re3::vulkan::SetNativeColorEffect(re3::vulkan::NativeColorEffect::None);
+			return;
+		}
+#endif
 #ifdef RW_D3D9
 		rw::d3d::d3ddevice->SetPixelShaderConstantF(10, blurcolors, 1);
 		rw::d3d::im2dOverridePS = colourfilterVC_PS;

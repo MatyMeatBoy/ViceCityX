@@ -28,6 +28,9 @@
 #include "HandlingMgr.h"
 #include "Ropes.h"
 #include "Heli.h"
+#ifdef VICECITYX_R36S
+#include "skeleton.h"
+#endif
 #ifdef FIX_BUGS
 #include "Replay.h"
 #endif
@@ -570,7 +573,13 @@ CHeli::Render(void)
 	mat.Translate(pos);
 	mat.UpdateRW();
 
+#ifdef VICECITYX_R36S
+	// The original increment assumes one render per 30 Hz step.
+	const float step = RsGlobal.maxFPS > 30 ? CTimer::GetTimeStep() * (30.0f / 50.0f) : 1.0f;
+	m_fRotorRotation += (3.14f / 6.5f) * step;
+#else
 	m_fRotorRotation += 3.14f/6.5f;
+#endif
 	if(m_fRotorRotation > 6.28f)
 		m_fRotorRotation -= 6.28f;
 

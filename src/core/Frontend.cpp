@@ -503,11 +503,16 @@ CMenuManager::CMenuManager()
 	DisplayComboButtonErrMsg = false;
 	m_PrefsDMA = 1;
 	OS_Language = LANG_ENGLISH;
+#ifdef VICECITYX_R36S
+	m_ControlMethod = CONTROL_CLASSIC;
+	CCamera::m_bUseMouse3rdPerson = false;
+#else
 	m_ControlMethod = CONTROL_STANDARD;
 #ifdef PC_PLAYER_CONTROLS
 	CCamera::m_bUseMouse3rdPerson = true;
 #else
 	CCamera::m_bUseMouse3rdPerson = false;
+#endif
 #endif
 	m_lastWorking3DAudioProvider = 0;
 	m_nFirstVisibleRowOnList = 0;
@@ -540,7 +545,9 @@ CMenuManager::CMenuManager()
 #endif
 
 #ifdef GAMEPAD_MENU
-#ifdef __SWITCH__
+#ifdef VICECITYX_R36S
+	m_PrefsControllerType = CONTROLLER_DUALSHOCK2;
+#elif defined(__SWITCH__)
 	m_PrefsControllerType = CONTROLLER_NINTENDO_SWITCH;
 #else
 	m_PrefsControllerType = CONTROLLER_XBOXONE;

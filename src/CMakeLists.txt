@@ -53,6 +53,34 @@ target_compile_definitions(${EXECUTABLE}
         CMAKE_NO_AUTOLINK
 )
 
+option(REVC_R36S_PROFILE "Enable the ViceCityX R36S controls and SDL2 frame pacing" OFF)
+if(REVC_R36S_PROFILE)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT LIBRW_PLATFORM STREQUAL "GL3" OR NOT LIBRW_GL3_GFXLIB STREQUAL "SDL2")
+        message(FATAL_ERROR "REVC_R36S_PROFILE requires Linux and the SDL2 librw target")
+    endif()
+    target_compile_definitions(${EXECUTABLE} PRIVATE VICECITYX_R36S)
+endif()
+
+if(REVC_NATIVE_VULKAN)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT LIBRW_PLATFORM STREQUAL "GL3" OR NOT LIBRW_GL3_GFXLIB STREQUAL "SDL2")
+        message(FATAL_ERROR "REVC_NATIVE_VULKAN requires Linux, SDL2 and a staged librw")
+    endif()
+    file(STRINGS "${REVC_LIBRW_SOURCE_DIR}/src/rwengine.h" device_hook REGEX "setDeviceOverride")
+    file(STRINGS "${REVC_LIBRW_SOURCE_DIR}/src/rwobjects.h" atomic_hook REGEX "setDefaultRenderOverride")
+    if(NOT device_hook OR NOT atomic_hook)
+        message(FATAL_ERROR "Stage the native librw hooks with tools/r36s/build-arm64.sh")
+    endif()
+    find_package(Vulkan REQUIRED)
+    set(native_dir "${PROJECT_SOURCE_DIR}/tools/r36s/vulkan")
+    target_sources(${EXECUTABLE} PRIVATE "${native_dir}/Panel.cpp" "${native_dir}/Immediate.cpp"
+        "${native_dir}/Texture.cpp" "${native_dir}/CameraRaster.cpp")
+    target_include_directories(${EXECUTABLE} PRIVATE "${native_dir}")
+    target_compile_features(${EXECUTABLE} PRIVATE cxx_std_17)
+    target_compile_definitions(${EXECUTABLE} PRIVATE RE3_NATIVE_VULKAN
+        VICECITYX_VK_SHADER_DIR="${CMAKE_BINARY_DIR}/vulkan-shaders")
+    target_link_libraries(${EXECUTABLE} PRIVATE Vulkan::Vulkan)
+endif()
+
 if(LIBRW_PLATFORM_D3D9)
     target_compile_definitions(${EXECUTABLE}
         PUBLIC

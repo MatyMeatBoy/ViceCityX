@@ -1,0 +1,56 @@
+--- a/src/rwengine.h
++++ b/src/rwengine.h
+@@ -167,6 +167,7 @@
+ 
+ 	static bool32 init(MemoryFunctions *memfuncs = nil);
+ 	static bool32 open(EngineOpenParams*);
++	static bool32 setDeviceOverride(const Device*);
+ 	static bool32 start(void);
+ 	static void term(void);
+ 	static void close(void);
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -241,6 +241,17 @@
+ 	return 1;
+ }
+ 
++static const Device *deviceOverride;
++
++bool32
++Engine::setDeviceOverride(const Device *device)
++{
++	if(engine)
++		return 0;
++	deviceOverride = device;
++	return 1;
++}
++
+ // This is where RW allocates the engine and e.g. opens d3d
+ bool32
+ Engine::open(EngineOpenParams *p)
+@@ -267,7 +278,14 @@
+ 	engine->device = null::renderdevice;
+ #endif
+ 
+-	engine->device.system(DEVICEOPEN, (void*)p, 0);
++	if(deviceOverride)
++		engine->device = *deviceOverride;
++	if(!engine->device.system(DEVICEOPEN, (void*)p, 0) && deviceOverride){
++		engine->device.system(DEVICECLOSE, nil, 0);
++		rwFree(engine);
++		engine = nil;
++		return 0;
++	}
+ 
+ 	engine->dummyDefaultPipeline = ObjPipeline::create();
+ 	for(uint i = 0; i < NUM_PLATFORMS; i++){
+@@ -301,7 +319,8 @@
+ 		return 0;
+ 	}
+ 
+-	engine->device.system(DEVICEINIT, nil, 0);
++	if(!engine->device.system(DEVICEINIT, nil, 0) && deviceOverride)
++		return 0;
+ 
+ 	Engine::s_plglist.construct(engine);
+ 	for(uint i = 0; i < NUM_PLATFORMS; i++)
