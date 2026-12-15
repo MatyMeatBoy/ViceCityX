@@ -31,6 +31,9 @@ long _dwOperatingSystemVersion;
 #include "AnimViewer.h"
 #include "Font.h"
 #include "MemoryMgr.h"
+#ifdef RE3_NATIVE_VULKAN
+#include "NativeDevice.h"
+#endif
 
 #if defined ANDROID
 #include "JavaWrapper.h"
@@ -65,6 +68,30 @@ static psGlobalType PsGlobal;
 
 static SDL_GameController* gamepad1 = nullptr;
 static SDL_GameController* gamepad2 = nullptr;
+
+#ifdef VICECITYX_R36S
+static bool
+R36SFrameDue(double& deadline)
+{
+    if (!FrontEndMenuManager.m_PrefsFrameLimiter) {
+        deadline = 0.0;
+        return true;
+    }
+
+    const double now = psTimer();
+    if (now < deadline) {
+        SDL_Delay(1);
+        return false;
+    }
+
+    const double interval = 1000.0 / RsGlobal.maxFPS;
+    // Recover from scene loads without running multiple catch-up frames.
+    if (now - deadline >= interval)
+        deadline = now;
+    deadline += interval;
+    return true;
+}
+#endif
 
 #define PSGLOBAL(var) (((psGlobalType *)(RsGlobal.ps))->var)
 
@@ -471,6 +498,16 @@ RwBool IsForegroundApp()
 RwBool
 psSelectDevice()
 {
+#ifdef RE3_NATIVE_VULKAN
+    if (re3::vulkan::NativeGameRequested()) {
+        GcurSel = GcurSelVM = 0;
+        RsGlobal.maximumWidth = RsGlobal.width = 640;
+        RsGlobal.maximumHeight = RsGlobal.height = 480;
+        PSGLOBAL(fullScreen) = TRUE;
+        openParams.fullscreen = true;
+        return RwEngineSetSubSystem(0) && RwEngineSetVideoMode(0);
+    }
+#endif
     RwVideoMode			vm;
     RwInt32				subSysNum;
     RwInt32				AutoRenderer = 0;
@@ -1381,6 +1418,18 @@ main(int argc, char *argv[])
     InitMemoryMgr();
 #endif
 
+#ifdef RE3_NATIVE_VULKAN
+    if (argc == 2 && strcmp(argv[1], "--vulkan-device-probe") == 0) {
+        SDL_Window* window = nullptr;
+        rw::EngineOpenParams parameters{};
+        parameters.width = 640;
+        parameters.height = 480;
+        parameters.windowtitle = "ViceCityX Vulkan probe";
+        parameters.window = &window;
+        return re3::vulkan::RunNativeDeviceProbe(parameters);
+    }
+#endif
+
     struct sigaction act;
     act.sa_sigaction = terminateHandler;
     act.sa_flags = SA_SIGINFO;
@@ -1433,7 +1482,10 @@ main(int argc, char *argv[])
     if( rsEVENTERROR == RsEventHandler(rsRWINITIALIZE, &openParams) )
     {
         RsEventHandler(rsTERMINATE, nil);
-
+#ifdef RE3_NATIVE_VULKAN
+        if (re3::vulkan::NativeGameRequested())
+            return 1;
+#endif
         return 0;
     }
 
@@ -1548,12 +1600,29 @@ main(int argc, char *argv[])
 		TheMemoryCard.m_bWantToLoad = false;
 
 		CTimer::Update();
+#endif
 
+#ifdef VICECITYX_R36S
+        double frameDeadline = 0.0;
+        const char* targetRate = getenv("VICECITYX_FPS");
+        RsGlobal.maxFPS = targetRate && strcmp(targetRate, "60") == 0 ? 60 : 30;
+        fprintf(stderr, "ViceCityX SDL2: limiter %d FPS, PS2 controller defaults\n", RsGlobal.maxFPS);
+#endif
+
+#ifdef PS2_MENU
 		while( !RsGlobal.quit && !(FrontEndMenuManager.m_bWantToRestart || TheMemoryCard.b_FoundRecentSavedGameWantToLoad) && !SDL_QuitRequested())
 #else
         while( !RsGlobal.quit && !FrontEndMenuManager.m_bWantToRestart && !SDL_QuitRequested())
 #endif
         {
+#ifdef RE3_NATIVE_VULKAN
+            if (re3::vulkan::NativeDeviceFailed()) {
+                RsGlobal.quit = TRUE;
+                break;
+            }
+            if (re3::vulkan::NativeDeviceActive())
+                re3::vulkan::SetNativeGameplay(gGameState == GS_PLAYING_GAME);
+#endif
             inputEventHandler();
 
 #ifndef MASTER
@@ -1757,12 +1826,17 @@ main(int argc, char *argv[])
 
                     case GS_PLAYING_GAME:
                     {
+#ifdef VICECITYX_R36S
+                        if (RwInitialised && R36SFrameDue(frameDeadline))
+                            RsEventHandler(rsIDLE, (void *)TRUE);
+#else
                         float ms = (float)CTimer::GetCurrentTimeInCycles() / (float)CTimer::GetCyclesPerMillisecond();
                         if ( RwInitialised )
                         {
                             if (!FrontEndMenuManager.m_PrefsFrameLimiter || (1000.0f / (float)RsGlobal.maxFPS) < ms)
                                 RsEventHandler(rsIDLE, (void *)TRUE);
                         }
+#endif
                         break;
                     }
                 }
@@ -1887,6 +1961,10 @@ main(int argc, char *argv[])
      */
     RsEventHandler(rsTERMINATE, nil);
 
+#ifdef RE3_NATIVE_VULKAN
+    if (re3::vulkan::NativeDeviceFailed())
+        return 1;
+#endif
     return 0;
 }
 

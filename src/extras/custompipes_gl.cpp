@@ -12,6 +12,9 @@
 #include "Renderer.h"
 #include "World.h"
 #include "custompipes.h"
+#ifdef RE3_NATIVE_VULKAN
+#include "NativeDevice.h"
+#endif
 
 #ifdef EXTENDED_PIPELINES
 
@@ -20,6 +23,16 @@
 #endif
 
 namespace CustomPipes {
+
+static bool
+UsesCustomGLShaders(void)
+{
+#ifdef RE3_NATIVE_VULKAN
+	return !re3::vulkan::NativeDeviceActive();
+#else
+	return true;
+#endif
+}
 
 static int32 u_viewVec;
 static int32 u_rampStart;
@@ -152,7 +165,7 @@ CreateVehiclePipe(void)
 	}
 
 
-	{
+	if(UsesCustomGLShaders()){
 #include "shaders/obj/neoVehicle_frag.inc"
 #include "shaders/obj/neoVehicle_vert.inc"
 	const char *vs[] = { shaderDecl, "#define DIRECTIONALS\n", header_vert_src, neoVehicle_vert_src, nil };
@@ -172,7 +185,8 @@ CreateVehiclePipe(void)
 void
 DestroyVehiclePipe(void)
 {
-	neoVehicleShader->destroy();
+	if(neoVehicleShader)
+		neoVehicleShader->destroy();
 	neoVehicleShader = nil;
 
 	((rw::gl3::ObjPipeline*)vehiclePipe)->destroy();
@@ -255,7 +269,7 @@ CreateWorldPipe(void)
 	else
 		ReadTweakValueTable((char*)work_buff, WorldLightmapBlend);
 
-	{
+	if(UsesCustomGLShaders()){
 #include "shaders/obj/neoWorldVC_frag.inc"
 #include "shaders/obj/default_UV2_vert.inc"
 	const char *vs[] = { shaderDecl, header_vert_src, default_UV2_vert_src, nil };
@@ -275,7 +289,8 @@ CreateWorldPipe(void)
 void
 DestroyWorldPipe(void)
 {
-	neoWorldShader->destroy();
+	if(neoWorldShader)
+		neoWorldShader->destroy();
 	neoWorldShader = nil;
 
 	((rw::gl3::ObjPipeline*)worldPipe)->destroy();
@@ -355,7 +370,7 @@ CreateGlossPipe(void)
 	using namespace rw;
 	using namespace rw::gl3;
 
-	{
+	if(UsesCustomGLShaders()){
 #include "shaders/obj/neoGloss_frag.inc"
 #include "shaders/obj/neoGloss_vert.inc"
 	const char *vs[] = { shaderDecl, header_vert_src, neoGloss_vert_src, nil };
@@ -374,7 +389,8 @@ CreateGlossPipe(void)
 void
 DestroyGlossPipe(void)
 {
-	neoGlossShader->destroy();
+	if(neoGlossShader)
+		neoGlossShader->destroy();
 	neoGlossShader = nil;
 
 	((rw::gl3::ObjPipeline*)glossPipe)->destroy();
@@ -513,7 +529,7 @@ CreateRimLightPipes(void)
 		fp = ReadTweakValueTable(fp, Scaling);
 	}
 
-	{
+	if(UsesCustomGLShaders()){
 #include "shaders/obj/simple_frag.inc"
 #include "shaders/obj/neoRimSkin_vert.inc"
 	const char *vs[] = { shaderDecl, "#define DIRECTIONALS\n", header_vert_src, neoRimSkin_vert_src, nil };
@@ -522,7 +538,7 @@ CreateRimLightPipes(void)
 	assert(neoRimSkinShader);
 	}
 
-	{
+	if(UsesCustomGLShaders()){
 #include "shaders/obj/simple_frag.inc"
 #include "shaders/obj/neoRim_vert.inc"
 	const char *vs[] = { shaderDecl, "#define DIRECTIONALS\n", header_vert_src, neoRim_vert_src, nil };
@@ -548,10 +564,12 @@ CreateRimLightPipes(void)
 void
 DestroyRimLightPipes(void)
 {
-	neoRimShader->destroy();
+	if(neoRimShader)
+		neoRimShader->destroy();
 	neoRimShader = nil;
 
-	neoRimSkinShader->destroy();
+	if(neoRimSkinShader)
+		neoRimSkinShader->destroy();
 	neoRimSkinShader = nil;
 
 	((rw::gl3::ObjPipeline*)rimPipe)->destroy();

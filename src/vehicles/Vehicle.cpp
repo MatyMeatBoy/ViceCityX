@@ -3,6 +3,9 @@
 
 #include "General.h"
 #include "Timer.h"
+#ifdef VICECITYX_R36S
+#include "skeleton.h"
+#endif
 #include "Pad.h"
 #include "Vehicle.h"
 #include "Bike.h"
@@ -406,7 +409,12 @@ CVehicle::FlyingControl(eFlightModel flightModel)
 		CVector vecStabilise = (GetUp().z > 0.0f) ? vecFRight : -vecFRight;
 		float fStabiliseDirection = (GetRight().z > 0.0f) ? -1.0f : 1.0f;
 		float fStabiliseSpeed = pFlyingHandling->fRollStab * fStabiliseDirection * (1.0f - DotProduct(GetRight(), vecStabilise)) * (1.0f - Abs(GetForward().z));
-		ApplyTurnForce(fStabiliseSpeed * m_fTurnMass * GetRight(), GetUp()); // no CTimer::GetTimeStep(), is it right?
+#ifdef VICECITYX_R36S
+		// Preserve the 30 Hz impulse while scaling additional plane physics steps.
+		if (RsGlobal.maxFPS > 30)
+			fStabiliseSpeed *= CTimer::GetTimeStep() * (30.0f / 50.0f);
+#endif
+		ApplyTurnForce(fStabiliseSpeed * m_fTurnMass * GetRight(), GetUp());
 
 		// up/down
 		float fTail = -DotProduct(GetSpeed(vecTail), GetUp());

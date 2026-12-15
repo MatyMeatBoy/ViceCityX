@@ -1,0 +1,39 @@
+--- a/src/gl/gl3raster.cpp
++++ b/src/gl/gl3raster.cpp
+@@ -826,6 +826,8 @@ destroyNativeRaster(void *object, int32 offset, int32)
+ 	Raster *raster = (Raster*)object;
+ 	Gl3Raster *natras = PLUGINOFFSET(Gl3Raster, object, offset);
+ #ifdef RW_OPENGL
++	if(natras->texid == 0 && natras->fbo == 0 && natras->fboMate == nil && natras->backingStore == nil)
++		return object;
+ 	evictRaster(raster);
+ 	switch(raster->type){
+ 	case Raster::NORMAL:
+--- a/src/d3d/d3d8.cpp
++++ b/src/d3d/d3d8.cpp
+@@ -492,21 +492,10 @@
+ 		}
+ 
+ 		if(format & (Raster::PAL4 | Raster::PAL8)){
+-			uint8 *idx = data;
+-			uint8 *pixels = img->pixels;
+-			for(int y = 0; y < img->height; y++){
+-				uint8 *line = pixels;
+-				for(int x = 0; x < img->width; x++){
+-					line[0] = palette[*idx*4+0];
+-					line[1] = palette[*idx*4+1];
+-					line[2] = palette[*idx*4+2];
+-					if(img->bpp > 3)
+-						line[3] = palette[*idx*4+3];
+-					line += img->bpp;
+-					idx++;
+-				}
+-				pixels += img->stride;
+-			}
++			// The temporary image always has four tightly packed RGBA bytes per pixel.
++			const size_t pixels = size_t(img->width) * img->height;
++			for(size_t pixel = 0; pixel < pixels; pixel++)
++				memcpy(img->pixels + 4*pixel, palette + 4*data[pixel], 4);
+ 		}
+ 
+ 		if(ras == nil){

@@ -21,6 +21,9 @@
 #include "custompipes.h"
 #include "postfx.h"
 #include "screendroplets.h"
+#ifdef RE3_NATIVE_VULKAN
+#include "NativeDevice.h"
+#endif
 
 // for 640
 #define MAXSIZE 15
@@ -110,6 +113,12 @@ ScreenDroplets::InitDraw(void)
 	ms_screenTex = RwTextureCreate(nil);
 	RwTextureSetFilterMode(ms_screenTex, rwFILTERLINEAR);
 
+#ifdef RE3_NATIVE_VULKAN
+	if (re3::vulkan::NativeDeviceActive()) {
+		ms_initialised = 1;
+		return;
+	}
+#endif
 	openim2d_uv2();
 #ifdef RW_D3D9
 #include "shaders/obj/screenDroplet_PS.inc"
@@ -155,7 +164,10 @@ ScreenDroplets::Shutdown(void)
 	}
 #endif
 
-	closeim2d_uv2();
+#ifdef RE3_NATIVE_VULKAN
+	if (!re3::vulkan::NativeDeviceActive())
+#endif
+		closeim2d_uv2();
 }
 
 void
@@ -171,6 +183,14 @@ static void
 FlushBuffer(void)
 {
 	if(TempBufferIndicesStored){
+#ifdef RE3_NATIVE_VULKAN
+		if (re3::vulkan::NativeDeviceActive()) {
+			static_assert(sizeof(Im2DVertexUV2) == 36, "Unexpected rain vertex layout");
+			re3::vulkan::DrawNativeScreenDroplets(VertexBuffer, TempBufferVerticesStored,
+				TempBufferRenderIndexList, TempBufferIndicesStored,
+				ScreenDroplets::ms_maskTex, ScreenDroplets::ms_screenTex);
+		} else
+#endif
 		RenderIndexedPrimitive_UV2(rwPRIMTYPETRILIST,
 			VertexBuffer, TempBufferVerticesStored,
 			TempBufferRenderIndexList, TempBufferIndicesStored);
@@ -211,8 +231,13 @@ ScreenDroplets::Render(void)
 	rw::d3d::setTexture(1, ms_screenTex);
 #endif
 #ifdef RW_GL3
-	rw::gl3::im2dOverrideShader = screenDroplet;
-	rw::gl3::setTexture(1, ms_screenTex);
+#ifdef RE3_NATIVE_VULKAN
+	if (!re3::vulkan::NativeDeviceActive())
+#endif
+	{
+		rw::gl3::im2dOverrideShader = screenDroplet;
+		rw::gl3::setTexture(1, ms_screenTex);
+	}
 #endif
 
 	RenderBuffer::ClearRenderBuffer();
@@ -226,8 +251,13 @@ ScreenDroplets::Render(void)
 	rw::d3d::setTexture(1, nil);
 #endif
 #ifdef RW_GL3
-	rw::gl3::im2dOverrideShader = nil;
-	rw::gl3::setTexture(1, nil);
+#ifdef RE3_NATIVE_VULKAN
+	if (!re3::vulkan::NativeDeviceActive())
+#endif
+	{
+		rw::gl3::im2dOverrideShader = nil;
+		rw::gl3::setTexture(1, nil);
+	}
 #endif
 
 	RwRenderStateSet(rwRENDERSTATEFOGENABLE, FALSE);

@@ -1,0 +1,40 @@
+--- a/src/gl/gl3skin.cpp
++++ b/src/gl/gl3skin.cpp
+@@ -295,6 +295,8 @@
+ skinOpen(void *o, int32, int32)
+ {
+ 	skinGlobals.pipelines[PLATFORM_GL3] = makeSkinPipeline();
++	if(engine->device.system != renderdevice.system)
++		return o;
+ 
+ #include "shaders/simple_fs_gl.inc"
+ #include "shaders/skin_gl.inc"
+@@ -321,6 +323,8 @@
+ {
+ 	((ObjPipeline*)skinGlobals.pipelines[PLATFORM_GL3])->destroy();
+ 	skinGlobals.pipelines[PLATFORM_GL3] = nil;
++	if(engine->device.system != renderdevice.system)
++		return o;
+ 
+ 	skinShader->destroy();
+ 	skinShader = nil;
+--- a/src/gl/gl3matfx.cpp
++++ b/src/gl/gl3matfx.cpp
+@@ -197,6 +197,8 @@
+ matfxOpen(void *o, int32, int32)
+ {
+ 	matFXGlobals.pipelines[PLATFORM_GL3] = makeMatFXPipeline();
++	if(engine->device.system != renderdevice.system)
++		return o;
+ 
+ #include "shaders/matfx_gl.inc"
+ 	const char *vs[] = { shaderDecl, header_vert_src, matfx_env_vert_src, nil };
+@@ -222,6 +224,8 @@
+ {
+ 	((ObjPipeline*)matFXGlobals.pipelines[PLATFORM_GL3])->destroy();
+ 	matFXGlobals.pipelines[PLATFORM_GL3] = nil;
++	if(engine->device.system != renderdevice.system)
++		return o;
+ 
+ 	envShader->destroy();
+ 	envShader = nil;

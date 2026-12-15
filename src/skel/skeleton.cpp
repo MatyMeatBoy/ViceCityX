@@ -12,6 +12,9 @@
 #include "platform.h"
 #include "main.h"
 #include "MemoryHeap.h"
+#ifdef RE3_NATIVE_VULKAN
+#include "NativeDevice.h"
+#endif
 
 static RwBool               DefaultVideoMode = TRUE;
 
@@ -342,6 +345,14 @@ RsRwInitialize(void *displayID)
 	
 	openParams.displayID = displayID;
 
+#ifdef RE3_NATIVE_VULKAN
+	const bool nativeVulkan = re3::vulkan::NativeGameRequested();
+	if (nativeVulkan && !re3::vulkan::ConfigureNativeDevice()) {
+		RwEngineTerm();
+		return FALSE;
+	}
+#endif
+
 	if (!RwEngineOpen(&openParams))
 	{
 		RwEngineTerm();
@@ -365,6 +376,14 @@ RsRwInitialize(void *displayID)
 	/*
 	 * Register loaders for an image with a particular file extension...
 	 */
+#ifdef RE3_NATIVE_VULKAN
+	if (nativeVulkan && !re3::vulkan::StartNativeGraphics()) {
+		RwEngineStop();
+		RwEngineClose();
+		RwEngineTerm();
+		return FALSE;
+	}
+#endif
 	RsEventHandler(rsREGISTERIMAGELOADER, nil);
 
 	psNativeTextureSupport();
@@ -397,7 +416,11 @@ RsInitialize(void)
 	 */
 	RwBool              result;
 
+#ifdef VICECITYX_R36S
+	RsGlobal.appName = RWSTRING("ViceCityX");
+#else
 	RsGlobal.appName = RWSTRING("GTA: Vice City");
+#endif
 	RsGlobal.maximumWidth = DEFAULT_SCREEN_WIDTH;
 	RsGlobal.maximumHeight = DEFAULT_SCREEN_HEIGHT;
 	RsGlobal.width = DEFAULT_SCREEN_WIDTH;

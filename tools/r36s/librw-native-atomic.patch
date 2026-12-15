@@ -1,0 +1,29 @@
+--- a/src/rwobjects.h
++++ b/src/rwobjects.h
+@@ -664,3 +664,4 @@
+ 	static void defaultRenderCB(Atomic *atomic);
++	static void setDefaultRenderOverride(RenderCB callback);
+ };
+ 
+--- a/src/clump.cpp
++++ b/src/clump.cpp
+@@ -623,7 +623,18 @@
+ 
++static Atomic::RenderCB defaultRenderOverride;
++
++void
++Atomic::setDefaultRenderOverride(RenderCB callback)
++{
++	defaultRenderOverride = callback;
++}
++
+ void
+ Atomic::defaultRenderCB(Atomic *atomic)
+ {
+-	atomic->getPipeline()->render(atomic);
++	if(defaultRenderOverride)
++		defaultRenderOverride(atomic);
++	else
++		atomic->getPipeline()->render(atomic);
+ }
+ 

@@ -1,5 +1,9 @@
 #include "common.h"
 #include "main.h"
+#ifdef VICECITYX_R36S
+#include "skeleton.h"
+#include "Timer.h"
+#endif
 
 #include "General.h"
 #include "RwHelper.h"
@@ -259,6 +263,26 @@ CVector vecDAMAGE_ENGINE_POS_SMALL(-0.1f, -0.1f, 0.0f);
 CVector vecDAMAGE_ENGINE_POS_BIG(-0.5f, -0.3f, 0.0f);
 
 #pragma optimize("", off) // a workaround for another compiler bug
+
+static float
+AirborneWheelDamping(void)
+{
+#ifdef VICECITYX_R36S
+	if (RsGlobal.maxFPS > 30) {
+		const float step = CTimer::GetTimeStep();
+		static float lastStep = -1.0f;
+		static float damping = 0.95f;
+
+		// All airborne wheels in a step share the 30 Hz exponential decay.
+		if (step != lastStep) {
+			damping = Pow(0.95f, step * (30.0f / 50.0f));
+			lastStep = step;
+		}
+		return damping;
+	}
+#endif
+	return 0.95f;
+}
 
 void
 CAutomobile::ProcessControl(void)
@@ -1034,7 +1058,7 @@ CAutomobile::ProcessControl(void)
 							m_aWheelSpeed[CARWHEEL_FRONT_LEFT] += 0.1f;
 					}
 				}else{
-					m_aWheelSpeed[CARWHEEL_FRONT_LEFT] *= 0.95f;
+					m_aWheelSpeed[CARWHEEL_FRONT_LEFT] *= AirborneWheelDamping();
 				}
 				m_aWheelRotation[CARWHEEL_FRONT_LEFT] += m_aWheelSpeed[CARWHEEL_FRONT_LEFT];
 			}
@@ -1048,7 +1072,7 @@ CAutomobile::ProcessControl(void)
 							m_aWheelSpeed[CARWHEEL_FRONT_RIGHT] += 0.1f;
 					}
 				}else{
-					m_aWheelSpeed[CARWHEEL_FRONT_RIGHT] *= 0.95f;
+					m_aWheelSpeed[CARWHEEL_FRONT_RIGHT] *= AirborneWheelDamping();
 				}
 				m_aWheelRotation[CARWHEEL_FRONT_RIGHT] += m_aWheelSpeed[CARWHEEL_FRONT_RIGHT];
 			}
@@ -1193,7 +1217,7 @@ CAutomobile::ProcessControl(void)
 							m_aWheelSpeed[CARWHEEL_REAR_LEFT] += 0.1f;
 					}
 				}else{
-					m_aWheelSpeed[CARWHEEL_REAR_LEFT] *= 0.95f;
+					m_aWheelSpeed[CARWHEEL_REAR_LEFT] *= AirborneWheelDamping();
 				}
 				m_aWheelRotation[CARWHEEL_REAR_LEFT] += m_aWheelSpeed[CARWHEEL_REAR_LEFT];
 			}
@@ -1209,7 +1233,7 @@ CAutomobile::ProcessControl(void)
 							m_aWheelSpeed[CARWHEEL_REAR_RIGHT] += 0.1f;
 					}
 				}else{
-					m_aWheelSpeed[CARWHEEL_REAR_RIGHT] *= 0.95f;
+					m_aWheelSpeed[CARWHEEL_REAR_RIGHT] *= AirborneWheelDamping();
 				}
 				m_aWheelRotation[CARWHEEL_REAR_RIGHT] += m_aWheelSpeed[CARWHEEL_REAR_RIGHT];
 			}
@@ -1324,7 +1348,7 @@ CAutomobile::ProcessControl(void)
 							m_aWheelSpeed[CARWHEEL_FRONT_LEFT] += 0.1f;
 					}
 				}else{
-					m_aWheelSpeed[CARWHEEL_FRONT_LEFT] *= 0.95f;
+					m_aWheelSpeed[CARWHEEL_FRONT_LEFT] *= AirborneWheelDamping();
 				}
 				m_aWheelRotation[CARWHEEL_FRONT_LEFT] += m_aWheelSpeed[CARWHEEL_FRONT_LEFT];
 			}
@@ -1338,7 +1362,7 @@ CAutomobile::ProcessControl(void)
 							m_aWheelSpeed[CARWHEEL_FRONT_RIGHT] += 0.1f;
 					}
 				}else{
-					m_aWheelSpeed[CARWHEEL_FRONT_RIGHT] *= 0.95f;
+					m_aWheelSpeed[CARWHEEL_FRONT_RIGHT] *= AirborneWheelDamping();
 				}
 				m_aWheelRotation[CARWHEEL_FRONT_RIGHT] += m_aWheelSpeed[CARWHEEL_FRONT_RIGHT];
 			}
