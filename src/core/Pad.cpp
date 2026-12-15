@@ -41,6 +41,9 @@
 #include "Stats.h"
 #include "CarCtrl.h"
 #include "TrafficLights.h"
+#ifdef VICECITYX_R36S
+#include "skeleton.h"
+#endif
 
 #ifdef GTA_PS2
 #include "eetypes.h"
@@ -777,6 +780,11 @@ void CPad::Clear(bool bResetPlayerControls)
 		bHornHistory[i] = false;
 
 	iCurrHornHistory = 0;
+
+#ifdef VICECITYX_R36S
+	m_nTimedHornHistoryNext = 0;
+	m_nTimedHornHistoryCount = 0;
+#endif
 
 	for ( int32 i = 0; i < ARRAY_SIZE(CheatString); i++ )
 		CheatString[i] = ' ';
@@ -2093,6 +2101,11 @@ void CPad::Update(int16 pad)
 
 	bHornHistory[iCurrHornHistory] = GetHorn();
 
+#ifdef VICECITYX_R36S
+	if (RsGlobal.maxFPS > 30)
+		UpdateTimedHornHistory(bHornHistory[iCurrHornHistory]);
+#endif
+
 	for (int32 i = DRUNK_STEERING_BUFFER_SIZE - 2; i >= 0; i--) {
 		SteeringLeftRightBuffer[i + 1] = SteeringLeftRightBuffer[i];
 	}
@@ -2103,6 +2116,42 @@ void CPad::Update(int16 pad)
 	if ( JustOutOfFrontend != 0 )
 		--JustOutOfFrontend;
 }
+
+#ifdef VICECITYX_R36S
+void CPad::UpdateTimedHornHistory(bool pressed)
+{
+	const double now = RsTimer();
+	const int previous = (m_nTimedHornHistoryNext + TIMED_HORN_HISTORY_SIZE - 1) % TIMED_HORN_HISTORY_SIZE;
+	if (m_nTimedHornHistoryCount && m_aTimedHornHistory[previous].time == now) {
+		m_aTimedHornHistory[previous].pressed = pressed;
+		return;
+	}
+
+	m_aTimedHornHistory[m_nTimedHornHistoryNext] = { now, pressed };
+	m_nTimedHornHistoryNext = (m_nTimedHornHistoryNext + 1) % TIMED_HORN_HISTORY_SIZE;
+	m_nTimedHornHistoryCount = Min(m_nTimedHornHistoryCount + 1, TIMED_HORN_HISTORY_SIZE);
+}
+
+bool CPad::WasHornPressed(double millisecondsAgo) const
+{
+	const int latest = (m_nTimedHornHistoryNext + TIMED_HORN_HISTORY_SIZE - 1) % TIMED_HORN_HISTORY_SIZE;
+	for (int i = 1; i < m_nTimedHornHistoryCount; i++) {
+		const int index = (latest + TIMED_HORN_HISTORY_SIZE - i) % TIMED_HORN_HISTORY_SIZE;
+		if (m_aTimedHornHistory[latest].time - m_aTimedHornHistory[index].time >= millisecondsAgo)
+			return m_aTimedHornHistory[index].pressed;
+	}
+	return false;
+}
+
+void CPad::GetTimedSirenInput(bool &soundHorn, bool &toggleSiren) const
+{
+	// Use the original 30 Hz lookbacks and detect release on the current input sample.
+	const bool pressed = bHornHistory[iCurrHornHistory];
+	const bool wasPressed = bHornHistory[(iCurrHornHistory + HORNHISTORY_SIZE - 1) % HORNHISTORY_SIZE];
+	soundHorn = pressed && WasHornPressed(33.0) && WasHornPressed(66.0);
+	toggleSiren = !pressed && wasPressed && !WasHornPressed(133.0);
+}
+#endif
 
 void CPad::DoCheats(void)
 {

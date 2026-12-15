@@ -148,6 +148,19 @@ enum
 
 class CPad
 {
+#ifdef VICECITYX_R36S
+	static const int TIMED_HORN_HISTORY_SIZE = 16;
+	struct TimedHornSample {
+		double time;
+		bool pressed;
+	};
+	TimedHornSample m_aTimedHornHistory[TIMED_HORN_HISTORY_SIZE];
+	int m_nTimedHornHistoryNext = 0;
+	int m_nTimedHornHistoryCount = 0;
+	void UpdateTimedHornHistory(bool pressed);
+	bool WasHornPressed(double millisecondsAgo) const;
+#endif
+
 public:
 	enum
 	{
@@ -244,6 +257,9 @@ public:
 	bool GetLookBehindForCar(void);
 	bool GetLookBehindForPed(void);
 	bool GetHorn(void);
+#ifdef VICECITYX_R36S
+	void GetTimedSirenInput(bool &soundHorn, bool &toggleSiren) const;
+#endif
 	bool HornJustDown(void);
 	bool GetCarGunFired(void);
 	bool CarGunJustDown(void);

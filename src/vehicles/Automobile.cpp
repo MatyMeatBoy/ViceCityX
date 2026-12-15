@@ -1394,6 +1394,15 @@ CAutomobile::ProcessControl(void)
 				ReduceHornCounter();
 		}else{
 			if(UsesSiren()){
+#ifdef VICECITYX_R36S
+				if(RsGlobal.maxFPS > 30){
+					bool soundHorn, toggleSiren;
+					Pads[0].GetTimedSirenInput(soundHorn, toggleSiren);
+					m_nCarHornTimer = soundHorn;
+					if(toggleSiren)
+						m_bSirenOrAlarm = !m_bSirenOrAlarm;
+				}else
+#endif
 				if(Pads[0].bHornHistory[Pads[0].iCurrHornHistory]){
 					if(Pads[0].bHornHistory[(Pads[0].iCurrHornHistory+CPad::HORNHISTORY_SIZE-1) % CPad::HORNHISTORY_SIZE] &&
 					   Pads[0].bHornHistory[(Pads[0].iCurrHornHistory+CPad::HORNHISTORY_SIZE-2) % CPad::HORNHISTORY_SIZE])
