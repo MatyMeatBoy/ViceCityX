@@ -37,6 +37,9 @@
 #include "Font.h"
 #include "Frontend.h"
 #include "VarConsole.h"
+#if defined(VICECITYX_R36S) && defined(RE3_NATIVE_VULKAN)
+#include "NativeDevice.h"
+#endif
 
 bool CStreaming::ms_disableStreaming;
 bool CStreaming::ms_bLoadingBigModel;
@@ -259,6 +262,13 @@ CStreaming::Init2(void)
 void
 CStreaming::Init(void)
 {
+#if defined(VICECITYX_R36S) && defined(RE3_NATIVE_VULKAN) && defined(USE_TXD_CDIMAGE)
+	// The native raster reader decodes PC DXT textures as they stream in.
+	if (re3::vulkan::NativeDeviceActive()) {
+		CStreaming::Init2();
+		return;
+	}
+#endif
 #ifdef USE_TXD_CDIMAGE
 	if(!CanVideoCardDoDXT()){
 		int txdHandle = CFileMgr::OpenFile("MODELS\\TXD.IMG", "r");
